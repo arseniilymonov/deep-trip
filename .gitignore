@@ -43,3 +43,14 @@ Thumbs.db
 .nx/migrate-runs
 .claude/worktrees
 .claude/settings.local.json
+
+# Next.js
+.next
+out
+vitest.config.*.timestamp*
+.vitest
+
+# Environment variables
+.env
+.env.*
+!.env.example

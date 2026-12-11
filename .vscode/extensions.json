@@ -1,6 +1,7 @@
 {
   "recommendations": [
-    
-    "nrwl.angular-console"
+    "nrwl.angular-console",
+    "ms-playwright.playwright",
+    "dbaeumer.vscode-eslint"
   ]
 }
