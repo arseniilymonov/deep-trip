@@ -1,0 +1,88 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+enum Locale {
+  EN
+  PL
+}
+
+enum ActivityCategory {
+  TRANSPORT
+  ACCOMMODATION
+  FOOD
+  SIGHTSEEING
+  OTHER
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String?
+  locale       Locale   @default(EN)
+  trips        Trip[]
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  refreshToken String? @map("refresh_token_hash")
+
+  @@map("users")
+}
+
+model Trip {
+  id          String                      @id @default(uuid()) @db.Uuid
+  title       String
+  destination String
+  startDate   DateTime                    @map("start_date") @db.Date
+  endDate     DateTime                    @map("end_date") @db.Date
+  budgetLimit Decimal?                    @map("budget_limit") @db.Decimal(10, 2)
+  currency    String                      @default("PLN") @db.VarChar(3)
+  isPublic    Boolean                     @default(false) @map("is_public")
+  shareSlug   String?                     @unique @map("share_slug")
+  embedding   Unsupported("vector(768)")?
+  userId      String                      @map("user_id") @db.Uuid
+  user        User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  days        TripDay[]
+  createdAt   DateTime                    @default(now()) @map("created_at")
+  updatedAt   DateTime                    @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("trips")
+}
+
+model TripDay {
+  id         String     @id @default(uuid()) @db.Uuid
+  dayNumber  Int        @map("day_number")
+  date       DateTime?  @db.Date
+  notes      String?
+  tripId     String     @map("trip_id") @db.Uuid
+  trip       Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  activities Activity[]
+
+  @@unique([tripId, dayNumber])
+  @@map("trip_days")
+}
+
+model Activity {
+  id          String           @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  category    ActivityCategory @default(OTHER)
+  startTime   String?          @map("start_time") @db.VarChar(5)
+  cost        Decimal?         @db.Decimal(10, 2)
+  order       Int              @default(0)
+  dayId       String           @map("day_id") @db.Uuid
+  day         TripDay          @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  @@index([dayId, order])
+  @@map("activities")
+}
